@@ -29,7 +29,7 @@ const benefits = [
 
 export function WhyRedevelopment() {
   return (
-    <section id="about" className="relative bg-beige py-16 text-ink sm:py-24 lg:py-36">
+    <section id="about" className="relative flex min-h-screen flex-col justify-center bg-beige py-16 text-ink sm:py-24 lg:py-36">
       <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
 

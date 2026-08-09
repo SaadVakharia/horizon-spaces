@@ -14,7 +14,7 @@ const nav = [
 
 export function Footer() {
   return (
-    <footer className="relative bg-teal-deep pt-16 sm:pt-24 lg:pt-32">
+    <footer className="relative flex min-h-screen flex-col justify-between bg-teal-deep pt-16 sm:pt-24 lg:pt-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <Reveal>
           <p className="text-xs uppercase tracking-[0.24em] text-bronze-soft">Let&apos;s begin</p>

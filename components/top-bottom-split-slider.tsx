@@ -1,12 +1,12 @@
 'use client'
 
-import { useRef, useMemo } from 'react'
+import { useRef, useState, useEffect, useMemo } from 'react'
 import { motion, useScroll, useTransform, MotionValue } from 'framer-motion'
 
 export type SliderSectionConfig = {
   id: string
-  weight?: number // Total scroll units (default 1)
-  splitWeight?: number // Units used for split transition at the end (default 1)
+  scrollableHeight?: number // Optional manual scrollable height in vh (e.g. 4 for Journey)
+  splitWeight?: number // Optional split duration in vh (default 1)
   render: (internalProgress: MotionValue<number>) => React.ReactNode
 }
 
@@ -16,46 +16,100 @@ type Props = {
 
 export function TopBottomSplitSlider({ sections }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({})
+  const [windowHeight, setWindowHeight] = useState<number>(0)
+
+  // Measure window height and section content heights on mount and resize
+  useEffect(() => {
+    const updateDimensions = () => {
+      const vh = window.innerHeight
+      setWindowHeight(vh)
+
+      const newHeights: Record<string, number> = {}
+      sections.forEach((sec) => {
+        const el = document.getElementById(`slider-section-${sec.id}`)
+        if (el) {
+          newHeights[sec.id] = el.scrollHeight || el.offsetHeight
+        }
+      })
+      setMeasuredHeights(newHeights)
+    }
+
+    updateDimensions()
+    window.addEventListener('resize', updateDimensions)
+    // Extra checks for fonts/images loading
+    const timer = setTimeout(updateDimensions, 600)
+    return () => {
+      window.removeEventListener('resize', updateDimensions)
+      clearTimeout(timer)
+    }
+  }, [sections])
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end end']
   })
 
-  // Calculate cumulative weights
+  // Calculate cumulative section bounds
   const { totalWeight, sectionBounds } = useMemo(() => {
     let total = 0
-    const bounds = sections.map((sec) => {
-      const weight = sec.weight || 1
-      const splitWeight = sec.splitWeight || 1
-      const start = total
-      const end = total + weight
-      const splitStart = end - splitWeight
-      total = end
-      return { start, end, splitStart, splitWeight, internalWeight: weight - splitWeight }
-    })
-    return { totalWeight: total, sectionBounds: bounds }
-  }, [sections])
+    const vh = windowHeight || 800
 
-  // We want the container height to be (totalWeight * 100)vh
-  // Wait, if the last section doesn't split, we can subtract its splitWeight from total height.
-  // Actually, we'll just let the user scroll to the end of the last section's internal scroll.
+    const bounds = sections.map((sec) => {
+      const splitWeight = sec.splitWeight ?? 1
+      let scrollableVh = 0
+
+      if (sec.scrollableHeight !== undefined) {
+        scrollableVh = sec.scrollableHeight
+      } else if (measuredHeights[sec.id]) {
+        const contentH = measuredHeights[sec.id]
+        scrollableVh = Math.max(0, (contentH - vh) / vh)
+      }
+
+      const start = total
+      const scrollableEnd = start + scrollableVh
+      const end = scrollableEnd + splitWeight
+      total = end
+
+      return {
+        start,
+        scrollableEnd,
+        end,
+        scrollableVh,
+        splitWeight,
+        contentHeight: measuredHeights[sec.id] || vh
+      }
+    })
+
+    return { totalWeight: total || 1, sectionBounds: bounds }
+  }, [sections, measuredHeights, windowHeight])
+
   const finalHeight = `${totalWeight * 100}vh`
 
   return (
     <div ref={containerRef} style={{ height: finalHeight }} className="relative bg-teal-deep">
+      {/* Offscreen measurer to calculate natural section heights accurately */}
+      <div className="pointer-events-none fixed -top-[9999px] left-0 w-full opacity-0">
+        {sections.map((sec) => (
+          <div id={`slider-section-${sec.id}`} key={`measure-${sec.id}`} className="w-full">
+            {sec.render(new MotionValue(0))}
+          </div>
+        ))}
+      </div>
+
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Render all sections, from back to front (so front sections are visually on top) */}
         {sections.map((sec, i) => (
-          <SectionRenderer 
+          <SectionRenderer
             key={sec.id}
             section={sec}
             bounds={sectionBounds[i]}
+            prevBounds={i > 0 ? sectionBounds[i - 1] : null}
             index={i}
             isLast={i === sections.length - 1}
             globalProgress={scrollYProgress}
             totalWeight={totalWeight}
-            zIndex={sections.length - i} // higher z-index for earlier sections
+            windowHeight={windowHeight}
+            zIndex={sections.length - i}
           />
         ))}
       </div>
@@ -63,72 +117,117 @@ export function TopBottomSplitSlider({ sections }: Props) {
   )
 }
 
-function SectionRenderer({ 
-  section, 
-  bounds, 
-  index, 
-  isLast, 
-  globalProgress, 
+function SectionRenderer({
+  section,
+  bounds,
+  prevBounds,
+  index,
+  isLast,
+  globalProgress,
   totalWeight,
-  zIndex 
-}: { 
+  windowHeight,
+  zIndex
+}: {
   section: SliderSectionConfig
-  bounds: { start: number, end: number, splitStart: number, splitWeight: number, internalWeight: number }
+  bounds: { start: number; scrollableEnd: number; end: number; scrollableVh: number; splitWeight: number; contentHeight: number }
+  prevBounds: { start: number; scrollableEnd: number; end: number; scrollableVh: number; splitWeight: number; contentHeight: number } | null
   index: number
   isLast: boolean
   globalProgress: MotionValue<number>
   totalWeight: number
+  windowHeight: number
   zIndex: number
 }) {
-  // Convert global progress to local unnormalized progress (0 to totalWeight)
   const localP = useTransform(globalProgress, (p) => p * totalWeight)
 
-  // Internal progress: 0 to 1 during the internal scroll phase
+  // Internal progress for custom components like Journey (0 to 1 during scrollable phase)
   const internalProgress = useTransform(localP, (p) => {
     if (p < bounds.start) return 0
-    if (p >= bounds.splitStart) return 1
-    if (bounds.internalWeight === 0) return 1
-    return (p - bounds.start) / bounds.internalWeight
+    if (p >= bounds.scrollableEnd) return 1
+    if (bounds.scrollableVh === 0) return 1
+    return (p - bounds.start) / bounds.scrollableVh
   })
 
-  // Split progress: 0 to 1 during the split phase
+  // Vertical content translation (scrolls content up until the bottom of section reaches the bottom of the viewport)
+  const contentY = useTransform(localP, (p) => {
+    if (section.scrollableHeight !== undefined || bounds.scrollableVh === 0) return 0
+    if (p <= bounds.start) return 0
+    if (p >= bounds.scrollableEnd) return -(bounds.contentHeight - (windowHeight || 800))
+    const progress = (p - bounds.start) / bounds.scrollableVh
+    return -progress * (bounds.contentHeight - (windowHeight || 800))
+  })
+
+  // Split progress (0 to 1 during split phase, after reaching end of section)
   const splitProgress = useTransform(localP, (p) => {
-    if (isLast) return 0 // Last section never splits
-    if (p < bounds.splitStart) return 0
+    if (isLast) return 0
+    if (p < bounds.scrollableEnd) return 0
     if (p >= bounds.end) return 1
-    return (p - bounds.splitStart) / bounds.splitWeight
+    return (p - bounds.scrollableEnd) / bounds.splitWeight
   })
 
-  // Translate top and bottom halves based on split progress
-  // y: 0 -> -50vh for top half
-  // y: 0 -> 50vh for bottom half
+  // Reveal progress when being revealed by previous section (0 to 1)
+  const revealProgress = useTransform(localP, (p) => {
+    if (index === 0 || !prevBounds) return 1
+    if (p < prevBounds.scrollableEnd) return 0
+    if (p >= prevBounds.end) return 1
+    return (p - prevBounds.scrollableEnd) / prevBounds.splitWeight
+  })
+
+  // Underlay section opacity & subtle zoom reveal
+  const underlayOpacity = useTransform(revealProgress, [0, 1], [0, 1])
+  const underlayScale = useTransform(revealProgress, [0, 1], [0.96, 1])
+
+  // Splitting doors opacity fade out
+  const splitOpacity = useTransform(splitProgress, [0, 0.7, 1], [1, 0.4, 0])
+
   const topY = useTransform(splitProgress, [0, 1], ['0vh', '-50vh'])
   const bottomY = useTransform(splitProgress, [0, 1], ['0vh', '50vh'])
-  
-  // Fade out slightly when completely split, just to clean up (optional)
-  const display = useTransform(splitProgress, (p) => p >= 1 ? 'none' : 'block')
 
-  // We need to render the component.
-  // We use useMemo to avoid re-rendering the children unnecessarily, but framer-motion handles MotionValues without re-renders.
-  // Actually, we must evaluate section.render(internalProgress).
+  // Toggle display to avoid rendering offscreen sections
+  const display = useTransform(localP, (p) => {
+    if (prevBounds && p < prevBounds.scrollableEnd) return 'none'
+    if (p >= bounds.end) return 'none'
+    return 'block'
+  })
+
   const content = useMemo(() => section.render(internalProgress), [section, internalProgress])
 
   return (
-    <motion.div style={{ zIndex, display }} className="absolute inset-0">
+    <motion.div
+      style={{
+        zIndex,
+        display,
+        opacity: underlayOpacity,
+        scale: underlayScale
+      }}
+      className="absolute inset-0 h-screen w-full overflow-hidden"
+    >
       {/* Top Half */}
-      <motion.div 
-        style={{ y: topY, clipPath: 'inset(0 0 50% 0)' }} 
-        className="absolute inset-0"
+      <motion.div
+        style={{
+          y: topY,
+          opacity: splitOpacity,
+          clipPath: 'inset(0 0 calc(50% - 1px) 0)'
+        }}
+        className="absolute inset-0 h-screen w-full overflow-hidden"
       >
-        {content}
+        <motion.div style={{ y: contentY }} className="min-h-screen w-full">
+          {content}
+        </motion.div>
       </motion.div>
-      
+
       {/* Bottom Half */}
-      <motion.div 
-        style={{ y: bottomY, clipPath: 'inset(50% 0 0 0)' }} 
-        className="absolute inset-0"
+      <motion.div
+        style={{
+          y: bottomY,
+          opacity: splitOpacity,
+          clipPath: 'inset(calc(50% - 1px) 0 0)'
+        }}
+        className="absolute inset-0 h-screen w-full overflow-hidden"
       >
-        {content}
+        <motion.div style={{ y: contentY }} className="min-h-screen w-full">
+          {content}
+        </motion.div>
       </motion.div>
     </motion.div>
   )

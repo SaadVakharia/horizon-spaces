@@ -38,7 +38,7 @@ export function Projects() {
   }
 
   return (
-    <section id="projects" className="relative overflow-hidden bg-teal-deep py-24 lg:py-36">
+    <section id="projects" className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-teal-deep py-24 lg:py-36">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
         <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">

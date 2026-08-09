@@ -18,7 +18,7 @@ export function Feasibility() {
   const [submitted, setSubmitted] = useState(false)
 
   return (
-    <section id="feasibility" className="relative bg-teal-deep py-16 sm:py-24 lg:py-36">
+    <section id="feasibility" className="relative flex min-h-screen flex-col justify-center bg-teal-deep py-16 sm:py-24 lg:py-36">
       <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-10">
         <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>

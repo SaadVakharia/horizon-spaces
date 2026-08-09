@@ -12,7 +12,7 @@ const stats = [
 
 export function Experience() {
   return (
-    <section id="experience" className="relative bg-teal py-16 sm:py-24 lg:py-32">
+    <section id="experience" className="relative flex min-h-screen flex-col justify-center bg-teal py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div className="mb-10 max-w-2xl sm:mb-16">
           <Reveal>

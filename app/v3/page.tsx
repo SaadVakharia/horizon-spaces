@@ -18,43 +18,43 @@ import { TopBottomSplitSlider, SliderSectionConfig } from '@/components/top-bott
 const sections: SliderSectionConfig[] = [
   {
     id: 'hero',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Hero />
   },
   {
     id: 'why-redevelopment',
-    weight: 1,
+    splitWeight: 1,
     render: () => <WhyRedevelopment />
   },
   {
     id: 'journey',
-    weight: 5, // Journey has horizontal scrolling, so it needs more scroll distance
-    splitWeight: 1, // Last 1 unit of scroll is used for the split animation
+    scrollableHeight: 4, // 400vh for horizontal card scrolling
+    splitWeight: 1,
     render: (progress) => <Journey progress={progress} />
   },
   {
     id: 'experience',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Experience />
   },
   {
     id: 'projects',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Projects />
   },
   {
     id: 'feasibility',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Feasibility />
   },
   {
     id: 'faqs',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Faqs />
   },
   {
     id: 'footer',
-    weight: 1,
+    splitWeight: 1,
     render: () => <Footer />
   }
 ]

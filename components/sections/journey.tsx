@@ -37,7 +37,7 @@ export function Journey({ progress }: JourneyProps = {}) {
   return (
     <>
       {/* Desktop: Horizontal scroll section */}
-      <section ref={targetRef} className="relative hidden h-[500vh] bg-teal-deep md:block">
+      <section ref={targetRef} className={`relative hidden ${progress ? 'h-screen' : 'h-[500vh]'} bg-teal-deep md:block`}>
         <div className="sticky top-0 flex h-screen items-center overflow-hidden">
           <motion.div style={{ x }} className="flex gap-10 px-20">
             {/* Intro */}

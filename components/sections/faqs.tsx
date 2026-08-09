@@ -68,7 +68,7 @@ function Item({ q, a, index }: { q: string; a: string; index: number }) {
 
 export function Faqs() {
   return (
-    <section id="faqs" className="relative bg-beige py-24 text-ink lg:py-36">
+    <section id="faqs" className="relative flex min-h-screen flex-col justify-center bg-beige py-24 text-ink lg:py-36">
       <div className="mx-auto max-w-4xl px-6 lg:px-10">
         <div className="mb-12 text-center">
           <Reveal>
