@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion, useScroll, useTransform, MotionValue } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 
 const steps = [
@@ -18,7 +18,11 @@ const steps = [
   { id: '11', title: 'Possession', desc: 'Handing over the keys to your luxurious, sustainable, and modern new home.' },
 ]
 
-export function Journey() {
+type JourneyProps = {
+  progress?: MotionValue<number>
+}
+
+export function Journey({ progress }: JourneyProps = {}) {
   const targetRef = useRef<HTMLDivElement>(null)
 
   const { scrollYProgress } = useScroll({
@@ -26,7 +30,9 @@ export function Journey() {
     offset: ["start start", "end end"]
   })
 
-  const x = useTransform(scrollYProgress, [0, 1], ["calc(0% + 0vw)", "calc(-100% + 100vw)"])
+  const activeProgress = progress || scrollYProgress
+
+  const x = useTransform(activeProgress, [0, 1], ["calc(0% + 0vw)", "calc(-100% + 100vw)"])
 
   return (
     <>

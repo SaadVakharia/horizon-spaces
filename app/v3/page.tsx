@@ -1,4 +1,7 @@
+'use client'
+
 import { SmoothScroll } from '@/components/smooth-scroll'
+
 import { Navbar } from '@/components/navbar'
 import { Hero } from '@/components/sections/hero'
 import { WhyRedevelopment } from '@/components/sections/why-redevelopment'
@@ -9,41 +12,62 @@ import { Feasibility } from '@/components/sections/feasibility'
 import { Faqs } from '@/components/sections/faqs'
 import { Footer } from '@/components/sections/footer'
 
-import { Loader } from '@/components/loader'
-import { SectionSplitReveal } from '@/components/section-split-reveal'
+import { LoaderV3 } from '@/components/loader-v3'
+import { TopBottomSplitSlider, SliderSectionConfig } from '@/components/top-bottom-split-slider'
+
+const sections: SliderSectionConfig[] = [
+  {
+    id: 'hero',
+    weight: 1,
+    render: () => <Hero />
+  },
+  {
+    id: 'why-redevelopment',
+    weight: 1,
+    render: () => <WhyRedevelopment />
+  },
+  {
+    id: 'journey',
+    weight: 5, // Journey has horizontal scrolling, so it needs more scroll distance
+    splitWeight: 1, // Last 1 unit of scroll is used for the split animation
+    render: (progress) => <Journey progress={progress} />
+  },
+  {
+    id: 'experience',
+    weight: 1,
+    render: () => <Experience />
+  },
+  {
+    id: 'projects',
+    weight: 1,
+    render: () => <Projects />
+  },
+  {
+    id: 'feasibility',
+    weight: 1,
+    render: () => <Feasibility />
+  },
+  {
+    id: 'faqs',
+    weight: 1,
+    render: () => <Faqs />
+  },
+  {
+    id: 'footer',
+    weight: 1,
+    render: () => <Footer />
+  }
+]
 
 export default function Page() {
   return (
     <>
-      <Loader />
+      <LoaderV3 />
       <SmoothScroll />
       <Navbar />
       <main>
-        {/* The loader acts as the split reveal for the Hero section */}
-        <Hero />
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <WhyRedevelopment />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Journey />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Experience />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Projects />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Feasibility />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Faqs />
-        </SectionSplitReveal>
-        <SectionSplitReveal panelColor="bg-teal-deep">
-          <Footer />
-        </SectionSplitReveal>
+        <TopBottomSplitSlider sections={sections} />
       </main>
     </>
   )
 }
-
